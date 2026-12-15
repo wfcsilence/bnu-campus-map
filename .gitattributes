@@ -1,0 +1,3 @@
+*.html -text
+docs/*.png binary
+*.md text eol=lf
