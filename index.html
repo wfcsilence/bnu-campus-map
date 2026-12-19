@@ -3691,4 +3691,179 @@ function wildlife(T,parent){
  };
 }
 
-</script></html>
+</script>
+<style>
+#visitorLaunch{position:absolute;top:56px;left:12px;z-index:5;min-height:40px;padding:7px 12px;border:1px solid #114984;background:#114984;color:#fff;border-radius:9px;font-weight:650}
+#visitorLaunch:hover{background:#163765}
+#visitorOverlay{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:hidden}
+#visitorOverlay[hidden],#visitorTour[hidden],#visitorLaunch[hidden],#placeShareBox[hidden],body.walking #visitorLaunch{display:none!important}
+#visitorTour{position:absolute;left:12px;bottom:35px;z-index:6;width:min(390px,calc(100% - 72px));border-radius:13px;border:1px solid #c5dce2;background:#fcfeff;box-shadow:0 8px 28px #15375230;padding:12px 14px;color:#183e52}
+#visitorTour header{all:unset;display:flex;align-items:center;justify-content:space-between;color:#114984;font-size:12px;font-weight:700}
+#visitorTour h2{font-size:22px;margin:0 0 4px;color:#114984}
+#visitorTour h2:focus{outline:0}
+#visitorTour button:disabled{opacity:.45;cursor:default}
+#visitorTour p{font-size:13px;line-height:1.45;margin:0 0 7px}
+#visitorTour small{display:block;color:#4f6678;font-size:11px;margin-top:4px}
+#visitorStops{display:flex;gap:6px;margin:8px 0 6px}
+#visitorStops button,#visitorTour .vactions button{min-height:42px;padding:4px 8px;border-radius:7px;border:1px solid #c5dce2;color:#114984}
+#visitorStops button{min-width:40px}
+#visitorStops button[aria-current=step],#visitorNext,#placeActions .nearWalk{background:#114984;color:#fff;border-color:#114984}
+#visitorTour .vactions #visitorNext{background:#114984;color:#fff}
+#visitorTour .vactions{display:flex;gap:6px;flex-wrap:wrap}
+#visitorClose{min-width:38px;min-height:38px;border:0;color:#114984;background:transparent;font-size:22px}
+body.visitorActive .walkbar{display:none!important}
+#placeActions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 2px}
+#placeActions button{min-height:42px;padding:6px 10px;font-size:13px;border-radius:7px}
+body.standard #placeActions .nearWalk{display:inline-block!important}
+#placeShareBox{margin-top:6px}
+#placeShareBox input{font-size:16px}
+#placeStatus:not(:empty){display:block;color:#224f7d;font-size:12px;margin-top:4px}
+@media(max-width:760px){
+ #visitorLaunch{left:10px;top:55px}
+ #visitorTour{padding:9px 11px;max-height:49%;overflow:auto;overscroll-behavior:contain}
+ #detail{max-height:62%;overflow:auto;overscroll-behavior:contain}
+ #detail .cardbody{padding-bottom:10px}
+ #placeActions button{min-height:44px;flex:1}
+}
+@media(max-height:430px){
+ #visitorTour{bottom:29px;max-height:53%;overflow:auto;overscroll-behavior:contain}
+ #detail{max-height:57%;overflow:auto;overscroll-behavior:contain}
+}
+</style>
+<script>
+(()=>{'use strict';
+ const stops=[
+  {name:'南门',label:'南门',note:'从学院南路进入，先认准正对校门的南北中轴线。前主楼就在轴线北端。'},
+  {name:'京师广场',label:'京师广场',note:'走到喷泉和旗杆附近回看，南门、广场和前主楼连成一条轴线。'},
+  {name:'前主楼',label:'前主楼',note:'抬头看看连接两翼的横跨体量，再辨认楼体中央挑空。'},
+  {name:'后主楼／图书馆',label:'后主楼／图书馆',note:'从前主楼转向木铎路一侧，看到后主楼和图书馆这一组建筑。'}
+ ].map(s=>({...s,p:places.find(p=>p.name===s.name)}));
+ const main=$('main'),launch=document.createElement('button');
+ launch.id='visitorLaunch';launch.type='button';launch.textContent='新访客导览';launch.hidden=stops.some(s=>!s.p);
+ launch.setAttribute('aria-controls','visitorTour');launch.setAttribute('aria-expanded','false');
+ main.append(launch);
+ main.insertAdjacentHTML('beforeend','<svg id="visitorOverlay" aria-hidden="true" hidden><polyline id="visitorHalo" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><polyline id="visitorLine" fill="none" stroke="#14589b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/><g id="visitorPins"></g></svg><section id="visitorTour" aria-label="新访客导览" hidden><header><span id="visitorStep">海淀校园 · 中轴线导览</span><button type="button" id="visitorClose" aria-label="退出导览">×</button></header><h2 id="visitorTitle" tabindex="-1"></h2><p id="visitorNote"></p><div id="visitorStops" role="group" aria-label="四个导览站点"></div><div class="vactions"><button type="button" id="visitorPrev">上一站</button><button type="button" id="visitorNext">下一站</button><button type="button" id="visitorAll">看全程</button><button type="button" id="visitorPlace">查看地点</button></div><small>示意路线，实际通行以校方公告和现场标识为准</small></section>');
+ const svg=$('#visitorOverlay'),panel=$('#visitorTour'),currentTitle=$('#visitorTitle'),stopGroup=$('#visitorStops');
+ // The last leg follows the west side of the building on the model (木铎路), not through a building.
+ const path=launch.hidden?[]:[
+  [stops[0].p.x,stops[0].p.z],[2114,2740],[2114,2705],[2060,2705],[2060,2550],[2114,2550],[2114,2500],
+  [2114,2400],[2040,2400],[1925,2400],[1925,2255],[1925,2005],[1933,1910]
+ ];
+ const points=launch.hidden?[]:[[stops[0].p.x,stops[0].p.z],[2060,2632],[2114,2400],[1933,1910]];
+ let step=0,opened=false,wide=false;
+ const pinEls=points.map((_,i)=>{
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  const c=document.createElementNS(g.namespaceURI,'circle'),t=document.createElementNS(g.namespaceURI,'text');
+  c.setAttribute('r','13');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','2.5');
+  t.setAttribute('text-anchor','middle');t.setAttribute('dy','4.4');t.setAttribute('fill','#fff');t.setAttribute('font-size','13');t.setAttribute('font-weight','700');t.textContent=String(i+1);
+  g.append(c,t);$('#visitorPins').append(g);return {g,c};
+ });
+ const mapVector=new THREE.Vector3();
+ const drawMap=draw;
+ draw=function(){
+  drawMap();
+  if(!opened||!camera)return;
+  const W=stage.clientWidth,H=stage.clientHeight;
+  if(!W||!H)return;
+  const point=([x,z])=>{mapVector.set(x,2,z).project(camera);return [(mapVector.x+1)*W/2,(1-mapVector.y)*H/2]};
+  const line=path.map(point).map(pair=>pair.join(',')).join(' ');
+  $('#visitorHalo').setAttribute('points',line);$('#visitorLine').setAttribute('points',line);
+  points.forEach((p,i)=>{const [x,y]=point(p),{g,c}=pinEls[i];g.setAttribute('transform','translate('+x+' '+y+')');c.setAttribute('fill',!wide&&step===i?'#965218':'#114984')});
+ };
+ function frameStop(){
+  if(!renderer||!camera)return;
+  const W=stage.clientWidth,H=stage.clientHeight;
+  if(!W||!H)return;
+  const a=W/H,dock=Math.min(.48,(panel.offsetHeight+48)/H);
+  const coords=wide?path.concat(stops.map(s=>[s.p.x,s.p.z])):[points[step],[stops[step].p.x,stops[step].p.z]];
+  const xs=coords.map(p=>p[0]),zs=coords.map(p=>p[1]);
+  const sx=Math.max(...xs)-Math.min(...xs),sz=Math.max(...zs)-Math.min(...zs);
+  const size=Math.max(wide?1240:690,(sx+(wide?165:190))/a,(sz+(wide?110:175))/(1-dock));
+  const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2+size*dock*.44;
+  if(!plan)mode(true);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){cancelAnimationFrame(anim);targetX=x;targetZ=z;span=size;request()}
+  else tween(x,z,size,0,1.34);
+ }
+ const buttons=stops.map((s,i)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.setAttribute('aria-label','第 '+(i+1)+' 站：'+s.label);
+  b.onclick=()=>visit(i,false,true);stopGroup.append(b);return b;
+ });
+ function visit(i,all=false,focus=false){
+  if(stops.some(s=>!s.p))return;
+  window.street?.exit();clear();aside.classList.remove('open');
+  step=i;wide=all;opened=true;svg.removeAttribute("hidden");panel.hidden=false;launch.hidden=true;
+  launch.setAttribute('aria-expanded','true');document.body.classList.add('visitorActive');
+  $('#visitorStep').textContent=all?'四站路线 · 海淀校园':'第 '+(i+1)+' / '+stops.length+' 站 · 中轴线导览';
+  currentTitle.textContent=all?'从南门走向主楼':stops[i].label;
+  $('#visitorNote').textContent=all?'南门 → 京师广场 → 前主楼 → 后主楼／图书馆。选择下方任一站开始。':stops[i].note;
+  buttons.forEach((b,j)=>{if(!all&&j===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+  $('#visitorPrev').disabled=all||i===0;
+  $('#visitorNext').textContent=all?'开始导览':i===stops.length-1?'完成导览':'下一站';
+  $('#visitorAll').hidden=all;$('#visitorPlace').hidden=all;
+  frameStop();
+  if(focus)currentTitle.focus({preventScroll:true});
+ }
+ function closeTour(focus=false){
+  if(!opened)return;
+  opened=false;svg.setAttribute("hidden","");panel.hidden=true;launch.hidden=false;
+  launch.setAttribute('aria-expanded','false');document.body.classList.remove('visitorActive');
+  request();if(focus)launch.focus({preventScroll:true});
+ }
+ launch.onclick=()=>visit(0,true,true);
+ $('#visitorClose').onclick=()=>closeTour(true);
+ $('#visitorAll').onclick=()=>visit(step,true,true);
+ $('#visitorPrev').onclick=()=>{if(step>0)visit(step-1,false,true)};
+ $('#visitorNext').onclick=()=>wide?visit(0,false,true):step===stops.length-1?closeTour(true):visit(step+1,false,true);
+ $('#visitorPlace').onclick=()=>{const p=stops[step].p;closeTour();choose(p);$('#placeCopy').focus({preventScroll:true})};
+ for(const selector of ['#home','#mobileSearch','#onFoot','#nextView','#backMap'])$(selector)?.addEventListener('click',()=>closeTour(),true);
+ $('select[aria-label="定点漫游"]')?.addEventListener('change',()=>closeTour(),true);
+ panel.addEventListener('wheel',e=>e.stopPropagation());
+ detail.addEventListener('wheel',e=>e.stopPropagation());
+ document.addEventListener('keydown',e=>{if(opened&&e.key==='Escape'&&!document.querySelector('dialog[open]')){e.stopImmediatePropagation();closeTour(true)}},true);
+ new ResizeObserver(()=>{if(opened)frameStop()}).observe(stage);
+ $('.cardbody').insertAdjacentHTML('beforeend','<div id="placeActions"><button type="button" id="placeCopy">复制地点链接</button></div><div id="placeShareBox" hidden><input id="placeShareInput" aria-label="地点链接，选中后可手动复制" readonly></div><output role="status" aria-live="polite" id="placeStatus"></output>');
+ const near=$('.nearWalk'),status=$('#placeStatus'),shareBox=$('#placeShareBox'),shareInput=$('#placeShareInput');
+ if(near){
+  $('#placeActions').prepend(near);near.textContent='从这里出发';near.removeAttribute('style');
+  near.onclick=()=>{
+   if(!renderer||!window.street){status.textContent='三维漫游未能启动，仍可查看地点或复制链接。';return}
+   const edition=$('#edition');
+   if(edition&&edition.value!=='natural'){edition.value='natural';edition.dispatchEvent(new Event('change'))}
+   window.street.walk();
+   if(!window.street.walking)status.textContent='这里没有可步行的地面，可以换个附近地点试试。';
+  };
+ }
+ const chooseExisting=choose;
+ choose=function(p){
+  closeTour();shareBox.hidden=true;status.textContent='';chooseExisting(p);
+  if(matchMedia('(max-width:760px)').matches)detail.scrollTop=0;
+ };
+ function placeURL(p){
+  const page=document.body.classList.contains('standard')?'index.html':'natural.html';
+  const url=new URL(page,'https://wfcsilence.github.io/bnu-campus-map/');
+  url.searchParams.set('place',p.name);return url.href;
+ }
+ $('#placeCopy').onclick=async()=>{
+  const place=selected;if(!place)return;
+  const url=placeURL(place);
+  try{
+   if(!navigator.clipboard?.writeText)throw Error('Clipboard not available');
+   await navigator.clipboard.writeText(url);
+   if(selected!==place)return;shareBox.hidden=true;status.textContent='已复制「'+place.name+'」的链接';
+  }catch{
+   if(selected!==place)return;
+   shareBox.hidden=false;shareInput.value=url;shareInput.focus();shareInput.select();shareInput.setSelectionRange(0,url.length);
+   status.textContent='请长按或按 Ctrl+C 复制链接';
+  }
+ };
+ function openPlace(){
+  const q=new URL(location.href).searchParams.get('place');
+  if(!q)return;
+  const match=places.find(p=>!p.unlisted&&p.name===q);
+  if(match)choose(match);
+ }
+ // Wait for the first layout observation so it does not reset the deep-linked camera.
+ requestAnimationFrame(()=>requestAnimationFrame(openPlace));
+})();
+</script>
+</html>
