@@ -42,9 +42,11 @@
 
 [下载 2.0 单文件地图](https://github.com/wfcsilence/bnu-campus-map/releases/download/v2.0.0/bnu-campus-map.html)，用支持 WebGL 的浏览器打开。普通版和自然光影版可在页面顶部切换，地图资源均已内嵌。分享链接和访问外部资料需要联网。
 
-GitHub Pages 从 main 分支根目录发布。[index.html](index.html) 包含页面、脚本与资源。旧版入口仍然可以打开，历史版本见 [1.0 发布页](https://github.com/wfcsilence/bnu-campus-map/releases/tag/v1.0.0)。
+GitHub Pages 从 main 分支根目录发布。[index.html](index.html) 包含页面、脚本与资源。历史版本见 [1.0 发布页](https://github.com/wfcsilence/bnu-campus-map/releases/tag/v1.0.0)。
 
 ## 项目贡献与致谢
+
+**模型来源与改动**　部分模型改编自 Xiang-Sanshan 的[《风过木铎》与《木铎金声 · 京师广场》v2.0.0](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0)，原项目可授权的模型采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。涉及前后主楼、图书馆、广场局部、木铎、生物园温室、牡丹园部分铺地和园景构件、双翼庭园灯等。京师学堂牌匾也参考了该项目的模型。本地图对相关网格做了简化、位置配准、材质重制和网页适配。第三方题刻、校徽、建筑原作等权利归各自权利人。
 
 本轮依据实拍、校医院平面图、地点分类表和模型截图调整。详细迭代与太阳位置算法见 [2.0 记录](CHANGELOG.md)。
 
